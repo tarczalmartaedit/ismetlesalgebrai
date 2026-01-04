@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Algebra Kincskeresés – 7. osztály</title>
+  <style>
+    :root{
+      --paper1:#f3e2b7;
+      --paper2:#e2c98d;
+      --ink:#1f2328;
+      --muted:#5a4b2f;
+      --panel: rgba(255,255,255,.92);
+      --shadow: 0 10px 28px rgba(0,0,0,.25);
+      --ok:#1a7f37;
+      --bad:#cf222e;
+      --gold:#b07d00;
+      --radius: 16px;
+      --ui: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:var(--ui);
+      color:var(--ink);
+      background: radial-gradient(1200px 700px at 30% 20%, #2a2a2a, #0f0f0f 70%);
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:14px;
+    }
+    .app{
+      width:min(1150px, 98vw);
+      display:grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap:14px;
+    }
+    @media (max-width: 980px){
+      .app{grid-template-columns:1fr;}
+    }
+    .card{
+      background: var(--panel);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .mapWrap{position:relative; min-height:560px;}
+    .topBar{
+      position:absolute;
+      left:12px; right:12px; top:12px;
+      display:flex;
+      gap:10px;
+      align-items:center;
+      justify-content:space-between;
+      z-index:5;
+    }
+    .badge{
+      background: rgba(255,255,255,.85);
+      border:1px solid rgba(0,0,0,.08);
+      padding:8px 10px;
+      border-radius: 999px;
+      font-weight:700;
+      color:#3a2c16;
+      display:flex;
+      gap:8px;
+      align-items:center;
+      box-shadow: 0 6px 18px rgba(0,0,0,.12);
+    }
+    .badge small{font-weight:600;color:var(--muted)}
+    .btn{
+      border:0;
+      background:#1f2328;
+      color:white;
+      padding:10px 12px;
+      border-radius: 12px;
+      cursor:pointer;
+      font-weight:700;
+      box-shadow: 0 6px 18px rgba(0,0,0,.18);
+    }
+    .btn:active{transform: translateY(1px)}
+    .btn.secondary{
+      background: rgba(255,255,255,.88);
+      color:#1f2328;
+      border:1px solid rgba(0,0,0,.12);
+    }
+
+    /* Right panel */
+    .side{
+      padding:14px;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+    h1{
+      margin:0;
+      font-size: 20px;
+      letter-spacing:.2px;
+    }
+    .sub{
+      margin:4px 0 0;
+      color:var(--muted);
+      font-weight:600;
+      font-size: 13px;
+      line-height:1.25;
+    }
+    .box{
+      background: rgba(255,255,255,.9);
+      border:1px solid rgba(0,0,0,.08);
+      border-radius: 14px;
+      padding:12px;
+    }
+    .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+    .pill{
+      background: rgba(0,0,0,.06);
+      border:1px solid rgba(0,0,0,.08);
+      border-radius: 999px;
+      padding:6px 10px;
+      font-weight:700;
+      font-size: 12px;
+      color:#2f2615;
+    }
+    .pill b{color:var(--gold)}
+    .question{
+      font-size: 15px;
+      line-height:1.35;
+      font-weight:700;
+    }
+    .meta{
+      margin-top:6px;
+      color:var(--muted);
+      font-weight:700;
+      font-size: 12px;
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+    .meta span{
+      background: rgba(176,125,0,.10);
+      border:1px dashed rgba(176,125,0,.45);
+      padding:4px 8px;
+      border-radius: 999px;
+    }
+    input[type="text"]{
+      width:100%;
+      padding:12px 12px;
+      border-radius: 12px;
+      border:1px solid rgba(0,0,0,.18);
+      font-size:16px;
+      outline:none;
+    }
+    input[type="text"]:focus{
+      border-color: rgba(176,125,0,.8);
+      box-shadow: 0 0 0 3px rgba(176,125,0,.18);
+    }
+    .actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:10px}
+    .msg{
+      min-height: 22px;
+      font-weight:800;
+      margin-top:10px;
+    }
+    .msg.ok{color:var(--ok)}
+    .msg.bad{color:var(--bad)}
+    .log{
+      font-size: 13px;
+      color:#2f2615;
+      max-height: 160px;
+      overflow:auto;
+      padding-right:4px;
+    }
+    .logItem{
+      padding:8px 10px;
+      border-radius: 12px;
+      border:1px solid rgba(0,0,0,.08);
+      background: rgba(255,255,255,.85);
+      margin-top:8px;
+    }
+    .logItem b{color: var(--gold)}
+    .footerNote{
+      font-size: 12px;
+      color: var(--muted);
+      font-weight:700;
+      line-height:1.35;
+    }
+
+    /* SVG markers */
+    .pin{
+      cursor:pointer;
+      filter: drop-shadow(0 8px 10px rgba(0,0,0,.25));
+      transition: transform .15s ease;
+      transform-origin:center;
+    }
+    .pin:hover{transform: scale(1.06)}
+    .pin.locked{opacity:.35; cursor:not-allowed; filter: none;}
+    .pin.done{filter: drop-shadow(0 8px 10px rgba(26,127,55,.25));}
+    .pin text{font-family: var(--ui); font-weight:900;}
+    .hint{
+      position:absolute;
+      right:12px; bottom:12px;
+      background: rgba(255,255,255,.86);
+      border:1px solid rgba(0,0,0,.10);
+      border-radius: 14px;
+      padding:10px 12px;
+      color:#3a2c16;
+      font-weight:800;
+      font-size:12px;
+      max-width: 320px;
+      box-shadow: 0 8px 22px rgba(0,0,0,.14);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- MAP -->
+    <div class="card mapWrap" aria-label="Kincskeresős térkép">
+      <div class="topBar">
+        <div class="badge" title="Pontszám és haladás">
+          🧭 <span>Pont: <b id="score">0</b></span>
+          <small>| Állomás: <span id="progress">0</span>/<span id="total">10</span></small>
+        </div>
+        <div class="row">
+          <button class="btn secondary" id="toggleKey" title="Tanári mód (megoldások megjelenítése)">🔑 Tanári mód: KI</button>
+          <button class="btn" id="restart">↻ Új kincskeresés</button>
+        </div>
+      </div>
+
+      <!-- SVG parchment-style treasure map (no external images) -->
+      <svg id="map" viewBox="0 0 1000 650" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" style="display:block;">
+        <!-- parchment background -->
+        <defs>
+          <radialGradient id="rg" cx="40%" cy="30%" r="80%">
+            <stop offset="0%" stop-color="var(--paper1)"/>
+            <stop offset="70%" stop-color="var(--paper2)"/>
+            <stop offset="100%" stop-color="#c9a86e"/>
+          </radialGradient>
+          <filter id="paperNoise" x="-20%" y="-20%" width="140%" height="140%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch" result="noise"/>
+            <feColorMatrix type="matrix" values="
+              1 0 0 0 0
+              0 1 0 0 0
+              0 0 1 0 0
+              0 0 0 .15 0" in="noise" result="alphaNoise"/>
+            <feBlend in="SourceGraphic" in2="alphaNoise" mode="multiply"/>
+          </filter>
+
+          <path id="routePath" d="M110,520 C180,450 230,470 290,410
+                                 C350,350 330,300 400,260
+                                 C470,220 520,260 590,210
+                                 C660,160 690,120 770,140
+                                 C850,160 860,240 820,310
+                                 C780,380 720,420 650,440
+                                 C570,465 520,520 450,540
+                                 C350,570 260,560 200,545
+                                 C160,536 135,540 110,520" />
+        </defs>
+
+        <rect x="0" y="0" width="1000" height="650" fill="url(#rg)" filter="url(#paperNoise)"/>
+        <!-- edges -->
+        <path d="M25,40 Q15,15 40,25 L960,20 Q985,15 975,40 L980,610 Q985,635 960,625 L40,630 Q15,635 25,610 Z"
+              fill="none" stroke="rgba(60,40,18,.45)" stroke-width="10" opacity=".35"/>
+
+        <!-- islands blobs -->
+        <g opacity=".9" fill="rgba(255,255,255,.35)" stroke="rgba(60,40,18,.35)" stroke-width="6">
+          <path d="M130,140 C200,70 310,80 340,160 C365,225 295,285 210,275 C150,268 95,205 130,140 Z"/>
+          <path d="M520,115 C590,60 700,75 740,150 C780,230 730,300 640,295 C560,290 480,200 520,115 Z"/>
+          <path d="M720,410 C785,360 900,375 930,455 C960,535 900,590 815,585 C740,580 665,490 720,410 Z"/>
+          <path d="M250,420 C300,360 410,355 460,420 C520,500 445,580 355,575 C285,570 215,505 250,420 Z"/>
+        </g>
+
+        <!-- doodles -->
+        <g stroke="rgba(60,40,18,.55)" stroke-width="4" fill="none" opacity=".65">
+          <path d="M80,90 l40,20 l-35,25 l30,35" />
+          <path d="M860,80 c-10,30 -10,60 20,90 c25,25 55,10 70,-10" />
+          <path d="M120,610 c60,-20 120,-10 170,20" />
+        </g>
+
+        <!-- route -->
+        <use href="#routePath" stroke="rgba(0,0,0,.22)" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="14 14" opacity=".55"/>
+
+        <!-- compass -->
+        <g transform="translate(70 70)" opacity=".75">
+          <circle cx="0" cy="0" r="55" fill="rgba(255,255,255,.45)" stroke="rgba(60,40,18,.45)" stroke-width="5"/>
+          <path d="M0,-45 L10,-5 L0,0 L-10,-5 Z" fill="rgba(176,125,0,.65)" stroke="rgba(60,40,18,.45)" stroke-width="2"/>
+          <path d="M0,45 L-10,5 L0,0 L10,5 Z" fill="rgba(0,0,0,.15)" stroke="rgba(60,40,18,.35)" stroke-width="2"/>
+          <text x="-8" y="-60" font-size="18" fill="rgba(60,40,18,.8)" font-weight="900">É</text>
+        </g>
+
+        <!-- pins inserted by JS -->
+        <g id="pins"></g>
+
+        <!-- chest -->
+        <g transform="translate(900 570)" opacity=".9">
+          <rect x="-45" y="-30" width="90" height="55" rx="10" fill="rgba(176,125,0,.35)" stroke="rgba(60,40,18,.55)" stroke-width="5"/>
+          <rect x="-45" y="-30" width="90" height="20" rx="10" fill="rgba(176,125,0,.22)" stroke="rgba(60,40,18,.45)" stroke-width="5"/>
+          <circle cx="0" cy="-2" r="7" fill="rgba(0,0,0,.12)" stroke="rgba(60,40,18,.6)" stroke-width="3"/>
+        </g>
+      </svg>
+
+      <div class="hint" id="mapHint">
+        💡 Kattints a <b>következő</b> állomásra a térképen! Minden helyes megoldásért pont jár (1–3).
+      </div>
+    </div>
+
+    <!-- SIDE PANEL -->
+    <div class="card side">
+      <div>
+        <h1>🏴‍☠️ Algebrai kifejezések – Kincskeresés (7. osztály)</h1>
+        <p class="sub">
+          Öt feladattípus, szintezve. A pontérték a nehézség: <b>1</b> / <b>2</b> / <b>3</b> pont.
+          Haladj végig a térképen, és nyisd ki a kincsesládát!
+        </p>
+      </div>
+
+      <div class="box">
+        <div class="row" style="justify-content:space-between">
+          <div class="row">
+            <span class="pill">🎯 Aktuális: <b id="typeLabel">—</b></span>
+            <span class="pill">⭐ Pontérték: <b id="pointsLabel">—</b></span>
+          </div>
+          <span class="pill">⛵ Állomás: <b id="stationLabel">—</b></span>
+        </div>
+
+        <div style="margin-top:10px">
+          <div class="question" id="qText">Kattints az 1. állomásra a térképen!</div>
+          <div class="meta" id="qMeta" style="display:none"></div>
+        </div>
+
+        <div style="margin-top:10px">
+          <label for="ans" style="font-weight:800; font-size:13px; color:var(--muted)">Válasz (pl. 3, -2, 5x, 2a, 6a-3):</label>
+          <input id="ans" type="text" inputmode="text" autocomplete="off" placeholder="Írd be a választ..." />
+          <div class="actions">
+            <button class="btn" id="check">✅ Ellenőrzés</button>
+            <button class="btn secondary" id="skip">⏭️ Kihagyás (0 pont)</button>
+          </div>
+          <div class="msg" id="msg"></div>
+          <div class="footerNote" id="formatHelp">
+            Elfogadott: egyszerű számok, „x”/„a” stb. betűk, és rövid kifejezések. Példa: <b>6a-3</b>.
+            Szorzást ne írj ki jellel (pl. „2a”, ne „2·a”).
+          </div>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="row" style="justify-content:space-between">
+          <div class="row">
+            <span class="pill">📜 Napló</span>
+            <span class="pill">🔒 Következő állomás: <b id="nextName">1.</b></span>
+          </div>
+          <button class="btn secondary" id="export">⬇️ Eredmény mentése</button>
+        </div>
+        <div class="log" id="log"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========
+       KINCSKERESÉS – ALGEBRA (7. osztály)
+       - 10 állomás (minden típus legalább 2x)
+       - pont: 1/2/3
+       - lineáris haladás: csak a következő pin kattintható
+       - tanári mód: megjeleníti a helyes választ
+    ========== */
+
+    const $ = (id)=>document.getElementById(id);
+
+    const state = {
+      idx: 0,
+      score: 0,
+      teacher: false,
+      done: new Set(),
+      log: []
+    };
+
+    // ====== Feladatbank (szintezve) ======
+    // Válaszok: normalizált formában (szóköz nélkül, kisbetűvel)
+    const tasks = [
+      // 1) változó, együttható meghatározása
+      mkTask("Változó / együttható", 1,
+        "A kifejezés: <b>7x</b>. Mi a változó?",
+        {answer:"x", tips:["Csak a betűt írd!"]}),
+      mkTask("Változó / együttható", 2,
+        "A kifejezés: <b>-5a</b>. Mi az együttható?",
+        {answer:"-5", tips:["Az előjel is számít."]}),
+      mkTask("Változó / együttható", 3,
+        "A kifejezés: <b>-3x + 2y</b>. Mennyi az <b>y</b> együtthatója?",
+        {answer:"2", tips:["Az y előtti szám."]}),
+
+      // 2) behelyettesítési érték
+      mkTask("Behelyettesítés", 1,
+        "Számold ki: <b>2x + 3</b>, ha <b>x = 4</b>.",
+        {answer:"11", tips:["2·4 + 3"]}),
+      mkTask("Behelyettesítés", 2,
+        "Számold ki: <b>3a - 2</b>, ha <b>a = -1</b>.",
+        {answer:"-5", tips:["3·(-1) - 2"]}),
+      mkTask("Behelyettesítés", 3,
+        "Számold ki: <b>x² - 2x</b>, ha <b>x = -3</b>.",
+        {answer:"15", tips:["(-3)² = 9"]}),
+
+      // 3) egynemű algebrai kifejezések
+      mkTask("Egynemű kifejezések", 1,
+        "Egynemű-e a két tag? <b>5x</b> és <b>-2x</b> (I/N)?",
+        {answer:"i", tips:["Ugyanaz a betű és ugyanaz a kitevő."]}),
+      mkTask("Egynemű kifejezések", 2,
+        "Egynemű-e: <b>3a²</b> és <b>-7a²</b> (I/N)?",
+        {answer:"i", tips:["Mindkettő a²."]}),
+      mkTask("Egynemű kifejezések", 3,
+        "Melyik NEM egynemű a többivel? Írd a betűt: <br> A) <b>2x</b> &nbsp; B) <b>-5x</b> &nbsp; C) <b>3x²</b>",
+        {answer:"c", tips:["Figyeld a kitevőt!"]}),
+
+      // 4) összevonás
+      mkTask("Összevonás", 1,
+        "Vond össze: <b>3x + 2x</b> = ?",
+        {answer:"5x", tips:["3+2 = 5"]}),
+      mkTask("Összevonás", 2,
+        "Vond össze: <b>7a - 3a + 5</b> = ?",
+        {answer:"4a+5", tips:["7a-3a = 4a"]}),
+      mkTask("Összevonás", 3,
+        "Vond össze: <b>2x + 3y - x + 4 - y</b> = ?",
+        {answer:"x+2y+4", tips:["x-ek: 2x-x = x; y-ok: 3y-y = 2y"]}),
+
+      // 5) kiemelés, beszorzás
+      mkTask("Kiemelés / beszorzás", 1,
+        "Számold ki (bontsd fel): <b>2(x + 3)</b> = ?",
+        {answer:"2x+6", tips:["2·x és 2·3"]}),
+      mkTask("Kiemelés / beszorzás", 2,
+        "Emelj ki közös tényezőt: <b>6x + 3</b> = ?",
+        {answer:"3(2x+1)", tips:["Mindkettő osztható 3-mal."]}),
+      mkTask("Kiemelés / beszorzás", 3,
+        "Bontsd fel: <b>-3(2a - 1)</b> = ?",
+        {answer:"-6a+3", tips:["-3·2a = -6a; -3·(-1)=+3"]}),
+    ];
+
+    // 10 állomás legyen: kiválasztunk fix útvonalat (könnyű->nehezebb vegyesen)
+    // Itt egy jó, fokozatos keverés:
+    const route = [
+      tasks[0],  // 1p változó
+      tasks[3],  // 1p behely
+      tasks[9],  // 1p összevon
+      tasks[12], // 1p beszorzás
+      tasks[1],  // 2p együttható
+      tasks[4],  // 2p behely
+      tasks[7],  // 2p egynemű
+      tasks[10], // 2p összevon
+      tasks[14], // 3p beszorzás/előjel
+      tasks[11], // 3p összevon (összetett)
+    ];
+
+    // Pin pozíciók a térképen (10 db)
+    const pinPositions = [
+      {x:120,y:510,label:"1"},
+      {x:230,y:455,label:"2"},
+      {x:315,y:395,label:"3"},
+      {x:405,y:300,label:"4"},
+      {x:510,y:245,label:"5"},
+      {x:585,y:210,label:"6"},
+      {x:690,y:165,label:"7"},
+      {x:830,y:230,label:"8"},
+      {x:760,y:420,label:"9"},
+      {x:640,y:500,label:"10"},
+    ];
+
+    function mkTask(type, points, qHtml, cfg){
+      return {
+        type, points,
+        qHtml,
+        answer: norm(cfg.answer),
+        tips: cfg.tips || []
+      };
+    }
+
+    function norm(s){
+      return String(s)
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g,"")
+        .replace(/·|\*/g,"")
+        .replace(/−/g,"-");
+    }
+
+    function renderPins(){
+      const g = $("pins");
+      g.innerHTML = "";
+      pinPositions.forEach((p, i)=>{
+        const isDone = state.done.has(i);
+        const isActive = i === state.idx;
+        const locked = i > state.idx;
+
+        const group = document.createElementNS("http://www.w3.org/2000/svg","g");
+        group.setAttribute("class","pin" + (locked ? " locked": "") + (isDone ? " done":""));
+        group.setAttribute("data-i", i);
+        group.setAttribute("transform", `translate(${p.x} ${p.y})`);
+
+        // pin shape
+        const circle = document.createElementNS("http://www.w3.org/2000/svg","circle");
+        circle.setAttribute("cx","0"); circle.setAttribute("cy","0"); circle.setAttribute("r","22");
+        circle.setAttribute("fill", isDone ? "rgba(26,127,55,.85)" : (isActive ? "rgba(176,125,0,.92)" : "rgba(0,0,0,.55)"));
+        circle.setAttribute("stroke","rgba(255,255,255,.55)");
+        circle.setAttribute("stroke-width","3");
+
+        const tail = document.createElementNS("http://www.w3.org/2000/svg","path");
+        tail.setAttribute("d","M 0 22 C -6 28, -10 36, 0 48 C 10 36, 6 28, 0 22 Z");
+        tail.setAttribute("fill", isDone ? "rgba(26,127,55,.85)" : (isActive ? "rgba(176,125,0,.92)" : "rgba(0,0,0,.55)"));
+        tail.setAttribute("stroke","rgba(255,255,255,.35)");
+        tail.setAttribute("stroke-width","2");
+
+        const t = document.createElementNS("http://www.w3.org/2000/svg","text");
+        t.setAttribute("x","0"); t.setAttribute("y","7");
+        t.setAttribute("text-anchor","middle");
+        t.setAttribute("font-size","14");
+        t.setAttribute("fill","white");
+        t.textContent = p.label;
+
+        group.appendChild(tail);
+        group.appendChild(circle);
+        group.appendChild(t);
+
+        group.addEventListener("click", ()=>{
+          const idx = Number(group.getAttribute("data-i"));
+          if(idx !== state.idx) return; // csak a következő
+          loadTask();
+          $("ans").focus();
+        });
+
+        g.appendChild(group);
+      });
+    }
+
+    function loadTask(){
+      const task = route[state.idx];
+      $("qText").innerHTML = task.qHtml;
+      $("typeLabel").textContent = task.type;
+      $("pointsLabel").textContent = task.points + " pont";
+      $("stationLabel").textContent = (state.idx+1) + ".";
+      $("nextName").textContent = (state.idx+1) + ".";
+      $("qMeta").style.display = "none";
+      $("qMeta").innerHTML = "";
+      setMsg("");
+      $("ans").value = "";
+      updateHUD();
+      renderPins();
+      if(state.teacher){
+        showTeacherHint(task);
+      }
+    }
+
+    function showTeacherHint(task){
+      $("qMeta").style.display = "flex";
+      const items = [
+        `<span>Megoldás: <b>${escapeHtml(prettyAnswer(task.answer))}</b></span>`,
+        ...task.tips.map(x=>`<span>${escapeHtml(x)}</span>`)
+      ];
+      $("qMeta").innerHTML = items.join("");
+    }
+
+    function prettyAnswer(aNorm){
+      // Visszaadunk egy „szebb” verziót (csak minimálisan):
+      // - i/n betűk
+      if(aNorm === "i") return "I";
+      if(aNorm === "n") return "N";
+      return aNorm;
+    }
+
+    function setMsg(text, kind){
+      const el = $("msg");
+      el.className = "msg";
+      if(kind) el.classList.add(kind);
+      el.textContent = text;
+    }
+
+    function updateHUD(){
+      $("score").textContent = state.score;
+      $("progress").textContent = state.done.size;
+      $("total").textContent = route.length;
+      $("mapHint").innerHTML = state.idx < route.length
+        ? `💡 Kattints a <b>${state.idx+1}.</b> állomásra! Helyes megoldás: <b>${route[state.idx].points}</b> pont.`
+        : `🏆 Kincs megszerezve! Nyisd meg a naplót, és mentsd le az eredményt.`;
+    }
+
+    function addLog(entry){
+      state.log.unshift(entry);
+      const wrap = $("log");
+      wrap.innerHTML = state.log.map(e=>{
+        const cls = e.ok ? "style='border-left:6px solid rgba(26,127,55,.75)'" : "style='border-left:6px solid rgba(207,34,46,.75)'";
+        return `<div class="logItem" ${cls}>
+          <div><b>${e.station}.</b> ${escapeHtml(e.type)} – <b>${e.points}p</b></div>
+          <div style="margin-top:4px; color:#3a2c16; font-weight:800">
+            Válasz: ${escapeHtml(e.user)} ${e.ok ? "✅" : "❌"}
+          </div>
+          ${state.teacher ? `<div style="margin-top:4px; color:var(--muted); font-weight:800">Helyes: ${escapeHtml(e.correct)}</div>` : ""}
+        </div>`;
+      }).join("");
+    }
+
+    function escapeHtml(s){
+      return String(s).replace(/[&<>"']/g, m=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    function finishIfDone(){
+      if(state.idx >= route.length){
+        $("qText").innerHTML = "🏆 <b>Gratulálok!</b> Végigjártad az útvonalat. A kincs a tiéd! 🎁";
+        $("typeLabel").textContent = "Kész!";
+        $("pointsLabel").textContent = "—";
+        $("stationLabel").textContent = "—";
+        $("qMeta").style.display = "none";
+        $("ans").value = "";
+        renderPins();
+        updateHUD();
+        return true;
+      }
+      return false;
+    }
+
+    function checkAnswer(){
+      if(finishIfDone()) return;
+
+      const task = route[state.idx];
+      const userRaw = $("ans").value.trim();
+      const user = norm(userRaw);
+
+      if(!user){
+        setMsg("Írj be egy választ!", "bad");
+        return;
+      }
+
+      const ok = user === task.answer;
+      if(ok){
+        state.score += task.points;
+        state.done.add(state.idx);
+        setMsg(`Helyes! +${task.points} pont 🪙`, "ok");
+      }else{
+        setMsg("Most nem talált… próbáld újra, vagy ugorj tovább.", "bad");
+      }
+
+      addLog({
+        station: state.idx+1,
+        type: task.type,
+        points: task.points,
+        user: userRaw,
+        ok,
+        correct: prettyAnswer(task.answer)
+      });
+
+      updateHUD();
+      renderPins();
+
+      if(ok){
+        state.idx += 1;
+        // rövid késleltetés, hogy látszódjon a visszajelzés
+        setTimeout(()=>{
+          if(!finishIfDone()) loadTask();
+        }, 650);
+      }
+    }
+
+    function skipTask(){
+      if(finishIfDone()) return;
+
+      const task = route[state.idx];
+      state.done.add(state.idx);
+      addLog({
+        station: state.idx+1,
+        type: task.type,
+        points: task.points,
+        user: "(kihagyva)",
+        ok: false,
+        correct: prettyAnswer(task.answer)
+      });
+      setMsg("Kihagyva. 0 pont.", "bad");
+      state.idx += 1;
+      updateHUD();
+      renderPins();
+      setTimeout(()=>{
+        if(!finishIfDone()) loadTask();
+      }, 450);
+    }
+
+    function restart(){
+      state.idx = 0;
+      state.score = 0;
+      state.done = new Set();
+      state.log = [];
+      $("log").innerHTML = "";
+      setMsg("");
+      $("ans").value = "";
+      updateHUD();
+      renderPins();
+      loadTask();
+    }
+
+    function toggleTeacher(){
+      state.teacher = !state.teacher;
+      $("toggleKey").textContent = state.teacher ? "🔑 Tanári mód: BE" : "🔑 Tanári mód: KI";
+      // újrarajzoljuk a naplót is (helyes válasz sorok miatt)
+      const old = [...state.log].reverse();
+      state.log = [];
+      $("log").innerHTML = "";
+      old.reverse().forEach(e=>addLog(e));
+      if(state.idx < route.length) loadTask();
+    }
+
+    function exportResult(){
+      const lines = [];
+      lines.push("Algebra Kincskeresés – eredmény");
+      lines.push(`Pont: ${state.score}`);
+      lines.push(`Teljesítve: ${state.done.size}/${route.length}`);
+      lines.push("");
+      lines.push("Napló:");
+      state.log.slice().reverse().forEach(e=>{
+        lines.push(`${e.station}. ${e.type} (${e.points}p) | Válasz: ${e.user} | ${e.ok ? "HELYES" : "NEM HELYES"}${state.teacher ? " | Helyes: "+e.correct : ""}`);
+      });
+
+      const blob = new Blob([lines.join("\n")], {type:"text/plain;charset=utf-8"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "algebra-kincskereses-eredmeny.txt";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    // UI events
+    $("check").addEventListener("click", checkAnswer);
+    $("skip").addEventListener("click", skipTask);
+    $("restart").addEventListener("click", restart);
+    $("toggleKey").addEventListener("click", toggleTeacher);
+    $("export").addEventListener("click", exportResult);
+    $("ans").addEventListener("keydown", (e)=>{
+      if(e.key === "Enter") checkAnswer();
+    });
+
+    // init
+    renderPins();
+    updateHUD();
+    // első feladat csak akkor töltődik, ha a 1. pinre kattintanak – de betöltjük, hogy rögtön lehessen játszani:
+    loadTask();
+  </script>
+</body>
+</html>
